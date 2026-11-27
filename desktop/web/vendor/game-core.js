@@ -317,10 +317,10 @@ function triggerValue(v        , dz = TRIGGER_DEADZONE)         {
 // ---------------------------------------------------------------- on-screen steering wheel
 const WHEEL_MAX_DEG = 450;
 
-/** ±maxDeg mapped to ±1.0 steer. A real wheel is linear; the curve is exposed for taste. */
+/** Clockwise wheel angle -> negative/right steer; counter-clockwise -> positive/left steer. */
 function wheelAngleToSteer(deg        , maxDeg = WHEEL_MAX_DEG, curve             = 'linear')         {
   const d = Math.max(-1, Math.min(1, (deg || 0) / (maxDeg || WHEEL_MAX_DEG)));
-  return steerCurve(d, curve);
+  return -steerCurve(d, curve) || 0;       // normalize -0 so straight-ahead stays exactly zero
 }
 
 /** Auto-centre angle toward 0 without ever stepping past it. */
@@ -344,13 +344,13 @@ function landscapeFromAngle(angle        )              {
 }
 
 /**
- * In landscape the device is rolled 90°, so the axis the player actually tilts around is beta,
- * not gamma — and its sign flips between the two landscapes. Portrait uses gamma as-is.
+ * DeviceOrientation axes grow toward the physical right; game steer grows toward the left (+1).
+ * Landscape uses beta instead of gamma and its sign flips between the two rotations.
  */
 function tiltAxis(beta        , gamma        , o             )         {
-  if (o === 'landscape-left') return beta || 0;
-  if (o === 'landscape-right') return -(beta || 0);
-  return gamma || 0;
+  if (o === 'landscape-left') return -(beta || 0);
+  if (o === 'landscape-right') return beta || 0;
+  return -(gamma || 0);
 }
 
 /** The angle captured when the player presses CALIBRATE becomes neutral. */

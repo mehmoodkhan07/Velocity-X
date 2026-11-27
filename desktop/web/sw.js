@@ -2,7 +2,7 @@
 // Navigation is network-first with a short timeout (a new build is picked up immediately, a weak mobile
 // signal never leaves the player on a white screen); assets are cache-first (instant second load, and
 // it works with no connection at all once installed).
-const CACHE = 'vx-0.8.0';   // bump this (and the ?v= tags in index.html) with every shipped change
+const CACHE = 'vx-0.8.1';   // bump this (and the ?v= tags in index.html) with every shipped change
 const CORE = [
   './', './index.html', './manifest.webmanifest',
   './css/style.css',

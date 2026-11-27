@@ -80,10 +80,10 @@ test('the shared input state is clamped and the active pad wins the wheel', () =
 test('steering wheel: ±450° is full lock and the wheel re-centres', () => {
   assert.equal(WHEEL_MAX_DEG, 450);
   assert.equal(wheelAngleToSteer(0), 0);
-  assert.equal(wheelAngleToSteer(450), 1);
-  assert.equal(wheelAngleToSteer(-450), -1);
-  assert.equal(wheelAngleToSteer(900), 1, 'clamped');
-  assert.ok(Math.abs(wheelAngleToSteer(225) - 0.5) < 1e-9);
+  assert.equal(wheelAngleToSteer(450), -1, 'clockwise drag is right');
+  assert.equal(wheelAngleToSteer(-450), 1, 'counter-clockwise drag is left');
+  assert.equal(wheelAngleToSteer(900), -1, 'clamped');
+  assert.ok(Math.abs(wheelAngleToSteer(-225) - 0.5) < 1e-9);
   let deg = 300;
   for (let i = 0; i < 120; i++) deg = wheelAutoCenter(deg, 1 / 60, 7);
   assert.equal(deg, 0, 'auto-centre settles exactly on straight ahead');
@@ -102,27 +102,34 @@ test('landscape detection handles both rotations', () => {
 
 test('tilt calibration makes the current angle neutral and steering is symmetric', () => {
   const o = 'landscape-left' as const;
+  const axis = tiltAxis(12, 3, o);
   const neutral = tiltNeutral(12, 3, o);
-  assert.equal(neutral, 12);
-  assert.ok(Math.abs(tiltToSteer(12, neutral, 0, { smoothing: 0 }) - 0) < 1e-9, 'calibrated pose = no steer');
-  const right = tiltToSteer(12 - 40, neutral, 0, { smoothing: 0, sensitivity: 1, deadzone: 3 });
-  const left = tiltToSteer(12 + 40, neutral, 0, { smoothing: 0, sensitivity: 1, deadzone: 3 });
+  assert.equal(neutral, axis);
+  assert.ok(Math.abs(tiltToSteer(axis, neutral, 0, { smoothing: 0 }) - 0) < 1e-9, 'calibrated pose = no steer');
+  const right = tiltToSteer(axis - 40, neutral, 0, { smoothing: 0, sensitivity: 1, deadzone: 3 });
+  const left = tiltToSteer(axis + 40, neutral, 0, { smoothing: 0, sensitivity: 1, deadzone: 3 });
   assert.ok(Math.abs(right + left) < 1e-9, 'symmetric');
   assert.ok(Math.abs(right) > 0.5, 'a 40° tilt is a real input: ' + right);
-  assert.equal(tiltToSteer(12 + 1, neutral, 0, { smoothing: 0, deadzone: 3 }), 0, 'inside the deadzone');
-  assert.ok(tiltToSteer(12 + 40, neutral, 0, { smoothing: 0, invert: true }) < 0, 'invert flips the sign');
-  const sens = Math.abs(tiltToSteer(12 + 20, neutral, 0, { smoothing: 0, sensitivity: 2 }));
-  const normal = Math.abs(tiltToSteer(12 + 20, neutral, 0, { smoothing: 0, sensitivity: 1 }));
+  assert.equal(tiltToSteer(axis + 1, neutral, 0, { smoothing: 0, deadzone: 3 }), 0, 'inside the deadzone');
+  assert.ok(tiltToSteer(axis + 40, neutral, 0, { smoothing: 0, invert: true }) < 0, 'invert flips the sign');
+  const sens = Math.abs(tiltToSteer(axis + 20, neutral, 0, { smoothing: 0, sensitivity: 2 }));
+  const normal = Math.abs(tiltToSteer(axis + 20, neutral, 0, { smoothing: 0, sensitivity: 1 }));
   assert.ok(sens > normal, 'sensitivity slider matters');
   // low-pass: the output moves toward the target but never past it
-  const jumped = tiltToSteer(12 + 40, neutral, 0, { smoothing: 0.8 });
+  const jumped = tiltToSteer(axis + 40, neutral, 0, { smoothing: 0.8 });
   assert.ok(jumped > 0 && jumped < normal + 0.4);
 });
 
-test('portrait uses gamma, landscape uses beta with a flipped sign per side', () => {
-  assert.equal(tiltAxis(10, 20, 'portrait'), 20);
-  assert.equal(tiltAxis(10, 20, 'landscape-left'), 10);
-  assert.equal(tiltAxis(10, 20, 'landscape-right'), -10);
+test('gyro axes map physical right tilt to negative/right steer in every rotation', () => {
+  assert.equal(tiltAxis(10, 20, 'portrait'), -20);
+  assert.equal(tiltAxis(10, 20, 'landscape-left'), -10);
+  assert.equal(tiltAxis(10, 20, 'landscape-right'), 10);
+  for (const o of ['portrait', 'landscape-left', 'landscape-right'] as const) {
+    const neutral = tiltNeutral(10, 20, o);
+    const axis = tiltAxis(10, 20, o);
+    assert.ok(tiltToSteer(axis + 10, neutral, 0, { smoothing: 0 }) > 0, o + ': left tilt');
+    assert.ok(tiltToSteer(axis - 10, neutral, 0, { smoothing: 0 }) < 0, o + ': right tilt');
+  }
 });
 
 test('auto-detect: pad wins, then touch wheel, otherwise keyboard', () => {

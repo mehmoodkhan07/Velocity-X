@@ -446,22 +446,22 @@ else if (SC == 'wheel') {
   ok('centred wheel = no steering', Math.abs(player.input.s) < .06, 's=' + R2(player.input.s));
   ok('the wheel reports the wheel source', VXTRL.source == 'wheel', VXTRL.source);
 
-  VXWHEEL.drag(225); adv(.4);
+  VXWHEEL.drag(-225); adv(.4);
   ok('225° (half lock) steers left', player.input.s > .4, 's=' + R2(player.input.s));
   const hL = player.h; adv(.3);
   ok('the car turns left with the wheel', player.h > hL, R2(hL) + ' -> ' + R2(player.h));
 
-  VXWHEEL.drag(-450); adv(.4);
+  VXWHEEL.drag(450); adv(.4);
   ok('full lock right steers right', player.input.s < -.8, 's=' + R2(player.input.s));
-  VXWHEEL.drag(900);
-  ok('the wheel clamps at 450°', VXIN.wheelDeg == 450, VXIN.wheelDeg + '°');
+  VXWHEEL.drag(-900);
+  ok('the wheel clamps at -450°', VXIN.wheelDeg == -450, VXIN.wheelDeg + '°');
 
   VXWHEEL.release(); adv(.8);
   ok('releasing auto-centres the wheel', Math.abs(VXIN.wheelDeg) < 60, VXIN.wheelDeg + '°');
   ok('and the steering follows it back', Math.abs(player.input.s) < .2, 's=' + R2(player.input.s));
 
-  save.set.wheelNoCenter = 1; VXWHEEL.drag(180); VXWHEEL.release(); adv(.8);
-  ok('"no auto-centre" keeps the angle', VXIN.wheelDeg > 150, VXIN.wheelDeg + '°');
+  save.set.wheelNoCenter = 1; VXWHEEL.drag(-180); VXWHEEL.release(); adv(.8);
+  ok('"no auto-centre" keeps the angle', VXIN.wheelDeg < -150, VXIN.wheelDeg + '°');
   save.set.wheelNoCenter = 0; VXWHEEL.drag(0); VXWHEEL.release(); adv(.2);
 
   save.set.wheelOn = 0; adv(.2);
@@ -497,7 +497,7 @@ else if (SC == 'gyro') {
   VXTRL.tilt(0, 60, 0); adv(.4);
   ok('portrait steers on the gamma axis', Math.abs(player.input.s) > .5, 's=' + R2(player.input.s));
   save.set.gyroInv = 1; adv(.4);
-  ok('invert flips the direction', player.input.s < 0, 's=' + R2(player.input.s));
+  ok('invert flips the direction', player.input.s > 0, 's=' + R2(player.input.s));
   save.set.gyroInv = 0;
   ok('auto-detect falls back to the wheel on a touch phone', VXCORE.resolveSteering('auto', { touch: true, gamepad: false }) == 'wheel');
   ok('auto-detect prefers a connected pad', VXCORE.resolveSteering('auto', { touch: true, gamepad: true }) == 'gamepad');
